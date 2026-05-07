@@ -1,0 +1,79 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: smart-grid-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: smart_grid
+      MYSQL_USER: smart_user
+      MYSQL_PASSWORD: smart_password
+      MYSQL_ROOT_PASSWORD: root_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: smart-grid-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      JWT_SECRET: change_me_in_coolify
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: smart_grid
+      DB_USER: smart_user
+      DB_PASSWORD: smart_password
+      CORS_ORIGIN: http://localhost:5173
+      FIXED_PRICE_EUR_KWH: 0.18
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build: ./frontend
+    container_name: smart-grid-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: smart-grid-grafana
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: smart-grid-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+
+  loki:
+    image: grafana/loki:latest
+    container_name: smart-grid-loki
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+
+volumes:
+  mysql_data:
+  grafana_data:

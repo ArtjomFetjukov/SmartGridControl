@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import { body, param } from 'express-validator';
+import { createUser, listUsers, updateUser } from '../controllers/user.controller.js';
+import { requireAuth, requireMaster } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+const router = Router();
+router.use(requireAuth, requireMaster);
+router.get('/', listUsers);
+router.post('/', [body('name').isLength({ min: 2 }), body('email').isEmail(), body('password').isLength({ min: 6 }), validate], createUser);
+router.put('/:id', [param('id').isInt(), validate], updateUser);
+export default router;

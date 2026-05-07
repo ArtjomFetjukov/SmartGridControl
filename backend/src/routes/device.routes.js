@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { body, param } from 'express-validator';
+import { commandDevice, createDevice, deleteDevice, listDevices, updateDevice, vacationMode } from '../controllers/device.controller.js';
+import { requireAuth } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+const router = Router();
+router.use(requireAuth);
+router.get('/', listDevices);
+router.post('/', [body('name').isLength({ min: 2 }), body('endpoint').isLength({ min: 1 }), body('thresholdEurMwh').optional().isFloat(), validate], createDevice);
+router.put('/:id', [param('id').isInt(), validate], updateDevice);
+router.delete('/:id', [param('id').isInt(), validate], deleteDevice);
+router.post('/:id/command', [param('id').isInt(), body('command').isIn(['TURN_ON', 'TURN_OFF']), validate], commandDevice);
+router.post('/modes/vacation', vacationMode);
+export default router;
